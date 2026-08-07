@@ -2,6 +2,7 @@
 // src/modules/qr/repositories/qrRepository.js
 // ====================================
 const QR = require('../../../models/QR');
+const Profile = require('../../../models/Profile');
 
 class QRRepository {
   async create(qrData) {
@@ -50,9 +51,16 @@ class QRRepository {
       let filter = { isActive: true };
       
       if (search) {
+        const searchPattern = search.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+        const matchingProfiles = await Profile.find({
+          nombre: { $regex: searchPattern, $options: 'i' },
+          isActive: true
+        }).select('_id').lean();
+
         filter.$or = [
-          { code: { $regex: search, $options: 'i' } },
-          { url: { $regex: search, $options: 'i' } }
+          { code: { $regex: searchPattern, $options: 'i' } },
+          { url: { $regex: searchPattern, $options: 'i' } },
+          { referenciaId: { $in: matchingProfiles.map(profile => profile._id) } }
         ];
       }
       
@@ -87,6 +95,21 @@ class QRRepository {
     } catch (error) {
       throw error;
     }
+  }
+
+  async getGeneralStats() {
+    const now = new Date();
+    const monthStart = new Date(now.getFullYear(), now.getMonth(), 1);
+
+    const [total, createdThisMonth] = await Promise.all([
+      QR.countDocuments({ isActive: true }),
+      QR.countDocuments({
+        isActive: true,
+        createdAt: { $gte: monthStart }
+      })
+    ]);
+
+    return { total, createdThisMonth };
   }
   
   async updateStats(qrId, statsUpdate) {

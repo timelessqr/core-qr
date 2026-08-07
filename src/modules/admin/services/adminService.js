@@ -14,9 +14,10 @@ class AdminService {
   async getDashboard() {
     try {
       // Obtener estadísticas principales
-      const [clientStats, profileStats] = await Promise.all([
+      const [clientStats, profileStats, qrStats] = await Promise.all([
         clientRepository.getStats(),
-        profileRepository.getGeneralStats()
+        profileRepository.getGeneralStats(),
+        qrRepository.getGeneralStats()
       ]);
 
       // Obtener clientes recientes
@@ -42,6 +43,10 @@ class AdminService {
             publicos: profileStats.publicos || 0,
             privados: profileStats.privados || 0,
             nuevosEsteMes: profileStats.creadosEsteMes || 0
+          },
+          qrs: {
+            total: qrStats.total || 0,
+            nuevosEsteMes: qrStats.createdThisMonth || 0
           }
         },
         actividades: {
