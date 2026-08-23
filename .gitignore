@@ -153,3 +153,5 @@ Thumbs.db
 # Database
 *.sqlite
 *.db
+.gstack/
+.playwright-mcp/
